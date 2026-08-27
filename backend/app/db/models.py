@@ -77,6 +77,8 @@ payments = Table(
     Column("status", String(50), default="pending"),
     Column("simulation_mode", Boolean, default=True),
     Column("trace_id", String(255)),
+    Column("created_at", DateTime),
+    Column("completed_at", DateTime),
 )
 
 fees = Table(
@@ -112,6 +114,8 @@ refunds = Table(
     Column("reason", String(255)),
     Column("status", String(50), default="processed"),
     Column("trace_id", String(255)),
+    Column("created_at", DateTime),
+    Column("resolved_at", DateTime),
 )
 
 settlements = Table(
@@ -145,16 +149,15 @@ investigations = Table(
     "investigations",
     metadata,
     Column("id", String(36), primary_key=True),
-    Column(
-        "reconciliation_record_id", String(36), ForeignKey("reconciliation_records.id")
-    ),
+    Column("settlement_id", String(36)),
     Column("status", String(50), default="open"),
-    Column("findings", JSON, default="{}"),
+    Column("difference", Integer),
     Column("explanation", String),
     Column("confidence_score", Float),
     Column("recommended_action", String(100)),
-    Column("created_at", DateTime, default=func.now()),
-    Column("resolved_at", DateTime),
+    Column("start_time", Integer),
+    Column("end_time", Integer),
+    Column("trace_id", String(255)),
 )
 
 audit_log = Table(

@@ -6,26 +6,85 @@ same SQLite DB the backend uses). It is idempotent (safe to re-run).
     cd backend
     python seed_demo.py
 """
+import os
+import sqlite3
 import sys
+import time
 from pathlib import Path
 
-# Make the backend importable (mirrors app.main path setup) so that
-# `from app.db.session import engine` works even when run standalone.
+# Make the backend importable so we can reuse FinancialInvestigationService.
 _BACKEND = Path(__file__).parent
-for _p in (_BACKEND, _BACKEND / "app", _BACKEND / "app" / "db"):
+for _p in (_BACKEND, _BACKEND / "app"):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-import sqlite3
-import time
-
 from app.services.investigation import FinancialInvestigationService
-from app.db.session import engine
-from app.db import models as db_models
 
-# Always use the exact same database file the backend engine uses, so the seeded
-# demo data is visible to the running API.
-DB_PATH = engine.url.database
+# The backend stores its DB at <backend>/payflow.db (absolute path). Use the same
+# location so the seeded data is visible to the running API.
+DB_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "payflow.db"))
+
+
+def _init_schema(cur):
+    """Create every table the demo data (and the investigation service) needs.
+
+    Done with raw SQL + IF NOT EXISTS so this script never depends on the ORM
+    metadata being imported correctly (which caused 'no such table' in some
+    environments). Idempotent and safe to re-run.
+    """
+    cur.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS customers (
+            id TEXT PRIMARY KEY, email TEXT UNIQUE, name TEXT,
+            typical_budget INTEGER, price_sensitivity FLOAT,
+            preferred_categories TEXT, preferred_brands TEXT, created_at TEXT
+        );
+        CREATE TABLE IF NOT EXISTS products (
+            id TEXT PRIMARY KEY, name TEXT, category TEXT, brand TEXT, price INTEGER,
+            attributes TEXT, rating FLOAT, inventory INTEGER, created_at TEXT
+        );
+        CREATE TABLE IF NOT EXISTS orders (
+            id TEXT PRIMARY KEY, customer_id TEXT, status TEXT, subtotal INTEGER,
+            discount_amount INTEGER, total_amount INTEGER, intent_snapshot TEXT, trace_id TEXT
+        );
+        CREATE TABLE IF NOT EXISTS payments (
+            id TEXT PRIMARY KEY, order_id TEXT, customer_id TEXT, amount INTEGER,
+            payment_method TEXT, status TEXT, simulation_mode INTEGER, trace_id TEXT,
+            created_at TEXT, completed_at TEXT
+        );
+        CREATE TABLE IF NOT EXISTS fees (
+            id TEXT PRIMARY KEY, payment_id TEXT, name TEXT, amount INTEGER,
+            rate_percentage FLOAT, calculation_rule TEXT, trace_id TEXT
+        );
+        CREATE TABLE IF NOT EXISTS taxes (
+            id TEXT PRIMARY KEY, payment_id TEXT, name TEXT, amount INTEGER,
+            rate_percentage FLOAT, calculation_rule TEXT, trace_id TEXT
+        );
+        CREATE TABLE IF NOT EXISTS refunds (
+            id TEXT PRIMARY KEY, payment_id TEXT, amount INTEGER, reason TEXT,
+            status TEXT, trace_id TEXT, created_at TEXT, resolved_at TEXT
+        );
+        CREATE TABLE IF NOT EXISTS settlements (
+            id TEXT PRIMARY KEY, payment_id TEXT, expected_amount INTEGER,
+            actual_amount INTEGER, status TEXT, calculated_at TEXT,
+            reconciled_at TEXT, trace_id TEXT
+        );
+        CREATE TABLE IF NOT EXISTS reconciliation_records (
+            id TEXT PRIMARY KEY, settlement_id TEXT, expected_amount INTEGER,
+            actual_amount INTEGER, difference INTEGER, status TEXT,
+            ai_investigation_id TEXT, evidence_summary TEXT, trace_id TEXT
+        );
+        CREATE TABLE IF NOT EXISTS investigations (
+            id TEXT PRIMARY KEY, settlement_id TEXT, status TEXT,
+            difference INTEGER, explanation TEXT, confidence_score FLOAT,
+            recommended_action TEXT, start_time INTEGER, end_time INTEGER, trace_id TEXT
+        );
+        CREATE TABLE IF NOT EXISTS timeline_events (
+            id TEXT PRIMARY KEY, payment_id TEXT, event_type TEXT,
+            description TEXT, event_at INTEGER
+        );
+        """
+    )
 
 
 def _seed_explained(cur, now):
@@ -83,15 +142,14 @@ def _seed_unresolved(cur, now):
 
 
 def main():
-    # Ensure the full schema exists. In normal local runs the backend's app.main
-    # already did this via create_all, but when this script runs standalone (e.g.
-    # inside a fresh container, before uvicorn starts) the tables may not exist
-    # yet. Create them here so the raw INSERTs below never hit "no such table".
-    db_models.Base.metadata.create_all(bind=engine)
-
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     cur = conn.cursor()
+
+    # Guarantee the schema exists before inserting (raw SQL, no ORM dependency).
+    _init_schema(cur)
+    conn.commit()
+
     now = int(time.time())
     explained_sid = _seed_explained(cur, now)
     unresolved_sid = _seed_unresolved(cur, now)
