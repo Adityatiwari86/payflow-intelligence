@@ -173,3 +173,20 @@ If you prefer a static host (Netlify / Vercel / Cloudflare Pages):
   `VITE_API_URL` and have the frontend call `${import.meta.env.VITE_API_URL}/api/...`.
 - Deploy the backend to any Python host (Railway, Fly.io, Koyeb, Hugging Face
   Spaces) with `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
+
+### Deploy to Hugging Face Spaces (Docker, free — no credit card)
+
+This is the easiest fully-free option (Render/Railway/Koyeb now require a card
+even on their free tier). A `Dockerfile` is included.
+
+1. Create a free Hugging Face account at <https://huggingface.co/join> (no card).
+2. **New Space** → name it → **SDK: Docker** → **Create**.
+3. In the Space, either:
+   - **Import from GitHub** (if offered) and point it at this repo, **or**
+   - open the Space's `Dockerfile` in the web editor and paste the one from this
+     repo (root `Dockerfile`), then commit.
+4. HF builds the image and runs it. The app is live at
+   `https://<user>-<space>.hf.space` — API and SPA are served from the same
+   origin, so no extra config is needed.
+
+> Free Spaces sleep after inactivity; the first load may take a few seconds.
