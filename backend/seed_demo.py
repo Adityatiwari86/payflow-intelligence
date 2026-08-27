@@ -6,15 +6,26 @@ same SQLite DB the backend uses). It is idempotent (safe to re-run).
     cd backend
     python seed_demo.py
 """
-import os
+import sys
+from pathlib import Path
+
+# Make the backend importable (mirrors app.main path setup) so that
+# `from app.db.session import engine` works even when run standalone.
+_BACKEND = Path(__file__).parent
+for _p in (_BACKEND, _BACKEND / "app", _BACKEND / "app" / "db"):
+    if str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+
 import sqlite3
 import time
 
 from app.services.investigation import FinancialInvestigationService
+from app.db.session import engine
+from app.db import models as db_models
 
-DB_PATH = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "payflow.db")
-)
+# Always use the exact same database file the backend engine uses, so the seeded
+# demo data is visible to the running API.
+DB_PATH = engine.url.database
 
 
 def _seed_explained(cur, now):
@@ -72,6 +83,12 @@ def _seed_unresolved(cur, now):
 
 
 def main():
+    # Ensure the full schema exists. In normal local runs the backend's app.main
+    # already did this via create_all, but when this script runs standalone (e.g.
+    # inside a fresh container, before uvicorn starts) the tables may not exist
+    # yet. Create them here so the raw INSERTs below never hit "no such table".
+    db_models.Base.metadata.create_all(bind=engine)
+
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     cur = conn.cursor()
