@@ -66,6 +66,8 @@ app.include_router(ai.router, prefix="/api/v1/ai", tags=["ai"])
 
 @app.get("/")
 async def root():
+    if _DIST.exists():
+        return FileResponse(_DIST / "index.html")
     return {"message": "PayFlow Intelligence API"}
 
 
@@ -91,3 +93,24 @@ async def readiness_check():
 @app.get("/live")
 async def liveness_check():
     return {"status": "alive"}
+
+
+# --- Serve the built frontend SPA in production (single-service deploy) ---
+# The Vite build output lives at <project>/frontend/dist. When present we serve
+# it from the same origin as the API, so no CORS / proxy config is needed.
+# Local dev (Vite on :5173) is unaffected because dist/ is not built there.
+from fastapi.responses import FileResponse
+
+_DIST = PROJECT_ROOT.parent / "frontend" / "dist"
+
+
+@app.get("/{full_path:path}")
+async def serve_spa(full_path: str):
+    if full_path.startswith("api/"):
+        return {"detail": "Not found"}
+    candidate = _DIST / full_path
+    if _DIST.exists() and candidate.is_file():
+        return FileResponse(candidate)
+    if _DIST.exists():
+        return FileResponse(_DIST / "index.html")
+    return {"detail": "Frontend not built. Run `npm run build` in frontend/."}

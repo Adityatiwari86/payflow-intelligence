@@ -140,3 +140,36 @@ python seed_demo.py
   package location, so the repo is portable (clone anywhere).
 - **`payflow.db` is gitignored** — a fresh clone starts empty; the app creates the
   schema on startup and you can run `seed_demo.py` for the demo data.
+
+---
+
+## Deployment (single service)
+
+The backend **also serves the built frontend**, so the whole app deploys as one
+service — no separate frontend host, proxy, or CORS configuration needed. The
+frontend talks to the API via the same origin (`/api/...`).
+
+### Deploy to Render (free)
+
+1. Push this repo to GitHub.
+2. In Render → **New** → **Blueprint** → connect the repo. Render reads
+   `render.yaml` automatically.
+3. Done. Render runs `npm run build` for the frontend, then
+   `seed_demo.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
+
+The app is live at the Render URL. Open it, enter a query, and explore
+Reconciliation / Investigations.
+
+> **Ephemeral DB:** Render's free filesystem is reset on each deploy/restart, so
+> `seed_demo.py` re-creates the demo investigations on every start. For a
+> persistent database, point `DATABASE_URL` at PostgreSQL (settings already exist
+> in `app/config.py`) and switch the session engine accordingly.
+
+### Alternative: separate frontend host
+
+If you prefer a static host (Netlify / Vercel / Cloudflare Pages):
+- Build: `cd frontend && npm run build` (output `dist/`).
+- Set the host's rewrite so `/api/*` proxies to your backend URL, **or** set
+  `VITE_API_URL` and have the frontend call `${import.meta.env.VITE_API_URL}/api/...`.
+- Deploy the backend to any Python host (Railway, Fly.io, Koyeb, Hugging Face
+  Spaces) with `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
