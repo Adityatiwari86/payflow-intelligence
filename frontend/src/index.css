@@ -1,0 +1,97 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --pf-bg: #070D18;
+  --pf-card: #101827;
+  --pf-card2: #131D2D;
+  --pf-border: rgba(255, 255, 255, 0.08);
+  --pf-purple: #8B5CF6;
+  --pf-purple-glow: rgba(139, 92, 246, 0.35);
+  --pf-blue: #3B82F6;
+  --pf-teal: #14B8A6;
+  --pf-green: #22C55E;
+  --pf-orange: #F59E0B;
+  --pf-red: #EF4444;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  background: var(--pf-bg);
+  color: #E5E9F0;
+  font-family: 'Inter', 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #2A3648; border-radius: 4px; }
+
+/* Card */
+.pf-card {
+  background: var(--pf-card);
+  border: 1px solid var(--pf-border);
+  border-radius: 12px;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.pf-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.pf-card-2 {
+  background: var(--pf-card2);
+  border: 1px solid var(--pf-border);
+  border-radius: 12px;
+}
+
+/* Active nav glow */
+.pf-nav-active {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.22), rgba(139, 92, 246, 0.08));
+  box-shadow: 0 0 18px var(--pf-purple-glow);
+  border: 1px solid rgba(139, 92, 246, 0.45);
+}
+
+/* Primary button */
+.pf-btn-primary {
+  background: linear-gradient(135deg, #8B5CF6, #7C3AED);
+  box-shadow: 0 4px 18px var(--pf-purple-glow);
+  border-radius: 8px;
+  color: #fff;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.pf-btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 24px var(--pf-purple-glow);
+}
+
+/* Status pills */
+.pf-pill {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.pf-pill-green  { background: rgba(34,197,94,0.15);  color: #22C55E; }
+.pf-pill-blue   { background: rgba(59,130,246,0.15); color: #60A5FA; }
+.pf-pill-orange { background: rgba(245,158,11,0.15); color: #F59E0B; }
+.pf-pill-red    { background: rgba(239,68,68,0.15);  color: #EF4444; }
+.pf-pill-yellow { background: rgba(234,179,8,0.15);  color: #EAB308; }
+.pf-pill-purple { background: rgba(139,92,246,0.18); color: #A78BFA; }
+.pf-pill-gray   { background: rgba(148,163,184,0.15); color: #94A3B8; }
+
+/* Input */
+.pf-input {
+  background: var(--pf-card2);
+  border: 1px solid var(--pf-border);
+  border-radius: 8px;
+  color: #E5E9F0;
+  outline: none;
+}
+.pf-input:focus { border-color: rgba(139, 92, 246, 0.6); }
+.pf-input option { background: var(--pf-card2); }
