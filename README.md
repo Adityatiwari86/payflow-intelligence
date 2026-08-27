@@ -149,7 +149,26 @@ The backend **also serves the built frontend**, so the whole app deploys as one
 service — no separate frontend host, proxy, or CORS configuration needed. The
 frontend talks to the API via the same origin (`/api/...`).
 
-### Deploy to Render (free)
+### Deploy to Railway (Docker) — recommended
+
+Railway runs the included `Dockerfile` as a single container (API + built SPA
+together). A free trial is available but **requires a payment method** on the
+account.
+
+1. Go to <https://railway.app> and sign in with GitHub.
+2. **New Project** → **Deploy from GitHub repo** → select
+   `Adityatiwari86/payflow-intelligence`.
+3. Railway auto-detects the `Dockerfile`, builds the image, and starts it
+   (`seed_demo.py` runs, then `uvicorn` on `$PORT`).
+4. Under **Settings → Networking**, click **Generate Domain** (or use the
+   provided `*.railway.app` URL).
+5. Open the URL — the app and API are served from the same origin.
+
+> Railway's filesystem is ephemeral; `seed_demo.py` re-creates the demo data on
+> each start. For a persistent database, add a Railway PostgreSQL plugin and set
+> `DATABASE_URL` (settings already exist in `app/config.py`).
+
+### Deploy to Render (free — card now required)
 
 1. Push this repo to GitHub.
 2. In Render → **New** → **Blueprint** → connect the repo. Render reads
@@ -174,19 +193,9 @@ If you prefer a static host (Netlify / Vercel / Cloudflare Pages):
 - Deploy the backend to any Python host (Railway, Fly.io, Koyeb, Hugging Face
   Spaces) with `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
 
-### Deploy to Hugging Face Spaces (Docker, free — no credit card)
+### Hugging Face Spaces (Docker) — note
 
-This is the easiest fully-free option (Render/Railway/Koyeb now require a card
-even on their free tier). A `Dockerfile` is included.
-
-1. Create a free Hugging Face account at <https://huggingface.co/join> (no card).
-2. **New Space** → name it → **SDK: Docker** → **Create**.
-3. In the Space, either:
-   - **Import from GitHub** (if offered) and point it at this repo, **or**
-   - open the Space's `Dockerfile` in the web editor and paste the one from this
-     repo (root `Dockerfile`), then commit.
-4. HF builds the image and runs it. The app is live at
-   `https://<user>-<space>.hf.space` — API and SPA are served from the same
-   origin, so no extra config is needed.
-
-> Free Spaces sleep after inactivity; the first load may take a few seconds.
+HF **Docker Spaces now require a paid PRO plan**; only Static Spaces are free,
+and our backend cannot run as a Static Space. Use Railway/Render instead (above).
+The included `Dockerfile` still works on any Docker host (HF Spaces PRO, a VPS,
+etc.).
