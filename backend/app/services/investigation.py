@@ -29,6 +29,7 @@ Investigation Statuses (from TRD Section 13):
 import os
 import sqlite3
 import time
+import uuid
 from typing import Any
 
 DEFAULT_DB_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "payflow.db"))
@@ -365,10 +366,11 @@ class FinancialInvestigationService:
             # Create new
             cursor.execute(
                 """INSERT INTO investigations
-                   (settlement_id, status, difference, explanation, confidence_score,
+                   (id, settlement_id, status, difference, explanation, confidence_score,
                     recommended_action, start_time, end_time, trace_id)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
+                    str(uuid.uuid4()),
                     settlement_id,
                     investigation["status"],
                     investigation["difference"],

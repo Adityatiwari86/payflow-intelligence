@@ -19,6 +19,7 @@ class CartService:
 
     def __init__(self, db_path: str = DEFAULT_DB_PATH):
         self.db_path = db_path
+        self._init_schema()
 
     def _get_connection(self):
         """Get a SQLite connection with row factory."""
@@ -263,6 +264,7 @@ class CartService:
 
         return {
             "cart_id": cart_id,
+            "customer_id": cart["customer_id"],
             "items": item_details,
             "totals": totals,
         }
@@ -330,6 +332,7 @@ class CartService:
 
         return {
             "cart_id": cart_id,
+            "customer_id": customer_id,
             "items": item_details,
             "totals": totals,
         }

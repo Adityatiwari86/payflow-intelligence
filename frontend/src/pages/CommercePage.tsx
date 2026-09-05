@@ -141,10 +141,12 @@ export const CommercePage = () => {
   const addToCart = async (product: Product) => {
     setCartStatus(s => ({ ...s, [product.id]: 'Adding…' }));
     try {
-      const createRes = await fetch('/api/v1/cart/cust-001', { method: 'POST' });
-      const cartData = await createRes.json();
-      const cartId = cartData.cart_id;
-      await fetch(`/api/v1/cart/${cartId}/items?product_id=${product.id}&quantity=1`, { method: 'POST' });
+      // Get (or auto-create) the customer's active cart, then add the product
+      const cartRes = await fetch('/api/v1/cart/cust-001');
+      const cart = await cartRes.json();
+      await fetch(`/api/v1/cart/${cart.cart_id}/items?product_id=${product.id}&quantity=1`, {
+        method: 'POST',
+      });
       setCartStatus(s => ({ ...s, [product.id]: 'Added ✓' }));
       setTimeout(() => navigate('/cart'), 600);
     } catch (err) {

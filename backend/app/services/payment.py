@@ -9,10 +9,18 @@ All amounts are integers in paise (₹25,000 = 2500000 paise).
 
 import asyncio
 import os
+import sqlite3
 import uuid
 from typing import Any
 
 DEFAULT_DB_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "payflow.db"))
+
+
+def _ensure_column(conn, table: str, column: str, ddl: str) -> None:
+    """Add a column to an existing SQLite table if it is missing (idempotent)."""
+    cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+    if column not in cols:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
 
 
 class PaymentSimulationService:
@@ -114,6 +122,14 @@ class PaymentSimulationService:
             "trace_id TEXT NOT NULL)"
         )
 
+        # Some older databases created timeline_events without trace_id;
+        # add the column if it is missing so inserts never fail.
+        try:
+            _ensure_column(conn, "timeline_events", "trace_id", "TEXT NOT NULL DEFAULT ''")
+            conn.commit()
+        except sqlite3.Error:
+            conn.rollback()
+
         conn.commit()
         conn.close()
 
@@ -160,9 +176,9 @@ class PaymentSimulationService:
         # 1. Create/update payment record as successful
         cursor.execute(
             "INSERT OR REPLACE INTO payments "
-            "(id, order_id, customer_id, amount, status, simulation_mode, trace_id, created_at) "
-            "VALUES (?, ?, ?, ?, 'successful', 1, ?, datetime('now'))",
-            (payment_id, order_id, customer_id, amount, tid),
+            "(id, order_id, customer_id, amount, status, simulation_mode, trace_id, created_at, payment_method, completed_at) "
+            "VALUES (?, ?, ?, ?, 'successful', 1, ?, datetime('now'), ?, datetime('now'))",
+            (payment_id, order_id, customer_id, amount, tid, payment_method),
         )
 
         # 2. Calculate deterministic fees and taxes
@@ -216,8 +232,8 @@ class PaymentSimulationService:
         settlement_id = str(uuid.uuid4())
         cursor.execute(
             "INSERT OR REPLACE INTO settlements "
-            "(id, payment_id, expected_amount, actual_amount, status, trace_id) "
-            "VALUES (?, ?, ?, ?, 'reconciled', ?)",
+            "(id, payment_id, expected_amount, actual_amount, status, calculated_at, reconciled_at, trace_id) "
+            "VALUES (?, ?, ?, ?, 'reconciled', datetime('now'), datetime('now'), ?)",
             (settlement_id, payment_id, expected_amount, actual_amount, tid),
         )
 
@@ -260,7 +276,7 @@ class PaymentSimulationService:
         for seq_val, event_type, description in event_descriptions:
             e_id = str(uuid.uuid4())
             cursor.execute(
-                "INSERT INTO timeline_events (id, payment_id, event_type, description, trace_id) VALUES (?, ?, ?, ?, ?)",
+                "INSERT INTO timeline_events (id, payment_id, event_type, description, trace_id, event_at) VALUES (?, ?, ?, ?, ?, datetime('now'))",
                 (e_id, payment_id, event_type, description, tid),
             )
 

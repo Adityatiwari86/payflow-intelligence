@@ -1,7 +1,7 @@
 """Database package for PayFlow Intelligence."""
 
-# Import models from the db.models package
-from db.models import (
+# Import models from the app.db.models package
+from app.db.models import (
     AuditLog,
     Base,
     Customer,

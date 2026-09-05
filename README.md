@@ -124,7 +124,11 @@ python seed_demo.py
 |--------|------|---------|
 | POST | `/api/v1/ai/extract-intent` | `{query}` → structured intent |
 | GET  | `/api/v1/commerce/products` | product catalog |
+| GET  | `/api/v1/cart/{customer_id}` | get (or auto-create) a customer's cart |
+| POST | `/api/v1/cart/{cart_id}/items` | add product to cart (`?product_id=&quantity=`) |
+| POST | `/api/v1/checkout` | create order + pending payment from a cart |
 | POST | `/api/v1/simulate` | simulate a mock payment (fee/tax/refund/settlement) |
+| GET  | `/api/v1/{payment_id}/timeline` | transaction timeline for a payment |
 | GET  | `/api/v1/finance/settlements` | reconciliation list |
 | POST | `/api/v1/finance/investigations` | run AI investigation for a settlement |
 | GET  | `/api/v1/finance/investigations` | list investigations |
@@ -139,7 +143,9 @@ python seed_demo.py
 - **Database path** is resolved as an absolute path derived from the backend
   package location, so the repo is portable (clone anywhere).
 - **`payflow.db` is gitignored** — a fresh clone starts empty; the app creates the
-  schema on startup and you can run `seed_demo.py` for the demo data.
+  schema **and a minimal product catalog + demo customer (`cust-001`)** on startup,
+  so Commerce / cart / checkout work out of the box. Run `seed_demo.py` afterwards
+  for the two demo investigations.
 
 ---
 

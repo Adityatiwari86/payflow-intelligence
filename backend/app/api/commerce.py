@@ -137,6 +137,7 @@ async def get_cart(identifier: str, db: Session = Depends(get_db)):
         cart = cart_service.get_cart(identifier)
         return {
             "cart_id": cart["cart_id"],
+            "customer_id": cart.get("customer_id"),
             "items": cart["items"],
             "totals": cart["totals"],
         }
@@ -145,6 +146,7 @@ async def get_cart(identifier: str, db: Session = Depends(get_db)):
         cart = cart_service.get_cart_by_customer(identifier)
         return {
             "cart_id": cart["cart_id"],
+            "customer_id": cart.get("customer_id"),
             "items": cart["items"],
             "totals": cart["totals"],
         }
@@ -199,7 +201,7 @@ async def checkout(
                 {
                     "product_id": item["product_id"],
                     "name": row[1],
-                    "price": row[0],
+                    "price": row[0] * item["quantity"],  # line total incl. quantity
                     "quantity": item["quantity"],
                 }
             )
@@ -223,6 +225,7 @@ async def checkout(
     order_id = str(_uuid.uuid4())
 
     # Create order record in database
+    customer_id = cart.get("customer_id", "unknown")
     db.execute(
         text("""
             INSERT INTO orders (id, customer_id, status, subtotal, discount_amount, total_amount, intent_snapshot, trace_id)
@@ -230,11 +233,7 @@ async def checkout(
         """),
         {
             "id": order_id,
-            "customer_id": (
-                cart["items"][0].get("customer_id", "unknown")
-                if cart["items"]
-                else "unknown"
-            ),
+            "customer_id": customer_id,
             "subtotal": subtotal,
             "discount": discount,
             "total": total,
@@ -255,11 +254,7 @@ async def checkout(
         {
             "id": payment_id,
             "order_id": order_id,
-            "customer_id": (
-                cart["items"][0].get("customer_id", "unknown")
-                if cart["items"]
-                else "unknown"
-            ),
+            "customer_id": customer_id,
             "amount": total,
             "simulation_mode": True,
             "trace_id": str(_uuid.uuid4()),
@@ -272,11 +267,7 @@ async def checkout(
     return {
         "order_id": order_id,
         "payment_id": payment_id,
-        "customer_id": (
-            cart["items"][0].get("customer_id", "unknown")
-            if cart["items"]
-            else "unknown"
-        ),
+        "customer_id": customer_id,
         "subtotal": subtotal,
         "discount_amount": discount,
         "total_amount": total,

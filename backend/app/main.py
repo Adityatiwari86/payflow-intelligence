@@ -27,12 +27,13 @@ def _resolve_db_url() -> str:
         if env.startswith("sqlite:///") and not os.path.isabs(env[len("sqlite:///"):]):
             rel = env[len("sqlite:///"):]
             abs_path = os.path.abspath(
-                os.path.join(os.path.dirname(__file__), "..", "..", rel)
+                os.path.join(os.path.dirname(__file__), "..", rel)
             )
             return "sqlite:///" + abs_path
         return env
+    # NOTE: backend/app/main.py -> backend/payflow.db (same file the services use)
     abs_path = os.path.abspath(
-        os.path.join(os.path.dirname(__file__), "..", "..", "payflow.db")
+        os.path.join(os.path.dirname(__file__), "..", "payflow.db")
     )
     return "sqlite:///" + abs_path
 
@@ -41,6 +42,40 @@ database_url = _resolve_db_url()
 engine = create_engine(database_url)
 
 db_models.Base.metadata.create_all(bind=engine)
+
+
+# ──────────────────────────────────────────────────────────────────────
+# Seed minimal catalog + demo customer (idempotent, safe on every boot)
+# ──────────────────────────────────────────────────────────────────────
+def _seed_catalog() -> None:
+    from sqlalchemy import text as sql_text
+
+    with engine.begin() as conn:
+        conn.execute(
+            sql_text(
+                "INSERT OR IGNORE INTO customers "
+                "(id, email, name, typical_budget, price_sensitivity, preferred_categories, preferred_brands, created_at) "
+                "VALUES ('cust-001', 'demo@payflow.in', 'Admin User', 5000, 0.5, "
+                "'[\"headphones\",\"speakers\"]', '[]', datetime('now'))"
+            )
+        )
+        for pid, name, cat, price, rating in (
+            ("prod-001", "Wireless Gaming Headphones", "headphones", 480000, 4.5),
+            ("prod-002", "Bluetooth Headset", "headphones", 350000, 4.2),
+            ("prod-004", "Sports Headphones", "headphones", 250000, 4.3),
+            ("prod-005", "Noise Canceling Headphones", "headphones", 850000, 4.6),
+        ):
+            conn.execute(
+                sql_text(
+                    "INSERT OR IGNORE INTO products "
+                    "(id, name, category, brand, price, attributes, rating, inventory, created_at) "
+                    "VALUES (:id, :name, :cat, 'PayFlow', :price, '{}', :rating, 10, datetime('now'))"
+                ),
+                {"id": pid, "name": name, "cat": cat, "price": price, "rating": rating},
+            )
+
+
+_seed_catalog()
 
 app = FastAPI(
     title="PayFlow Intelligence API",

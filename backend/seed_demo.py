@@ -81,7 +81,7 @@ def _init_schema(cur):
         );
         CREATE TABLE IF NOT EXISTS timeline_events (
             id TEXT PRIMARY KEY, payment_id TEXT, event_type TEXT,
-            description TEXT, event_at INTEGER
+            description TEXT, trace_id TEXT, event_at INTEGER
         );
         """
     )
